@@ -1,0 +1,14 @@
+{
+  "projectName": "expense-tracker-frontend",
+  "mode": "file-router",
+  "typescript": true,
+  "packageManager": "yarn",
+  "tailwind": true,
+  "addOnOptions": {},
+  "git": true,
+  "version": 1,
+  "framework": "react-cra",
+  "chosenAddOns": [
+    "shadcn"
+  ]
+}
