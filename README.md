@@ -14,15 +14,15 @@ Expense Tracker helps you manage your personal finances by:
 
 ## Features
 
-| Feature | Description |
-|---------|-------------|
-| **Authentication** | JWT-based auth with signup, login, and logout |
-| **Expense Tracking** | Add expenses manually or via PDF receipt upload |
+| Feature                   | Description                                                             |
+| ------------------------- | ----------------------------------------------------------------------- |
+| **Authentication**        | JWT-based auth with signup, login, and logout                           |
+| **Expense Tracking**      | Add expenses manually or via PDF receipt upload                         |
 | **AI Receipt Processing** | Automatic extraction of amount, recipient, bank, date from PDF receipts |
-| **Categories** | Custom expense categories (eat, shopping, transport, etc.) |
-| **Budgets** | Set spending limits per category with alert thresholds |
-| **Location** | GPS-based location tracking for expenses |
-| **Calendar View** | Interactive calendar showing daily spending totals |
+| **Categories**            | Custom expense categories (eat, shopping, transport, etc.)              |
+| **Budgets**               | Set spending limits per category with alert thresholds                  |
+| **Location**              | GPS-based location tracking for expenses                                |
+| **Calendar View**         | Interactive calendar showing daily spending totals                      |
 
 ## Tech Stack
 
@@ -75,12 +75,12 @@ The built files will be in the `dist/` directory.
 
 ## Available Scripts
 
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start development server on port 3000 |
-| `npm run build` | Build for production |
-| `npm run preview` | Preview production build locally |
-| `npm run test` | Run tests with Vitest |
+| Command           | Description                           |
+| ----------------- | ------------------------------------- |
+| `npm run dev`     | Start development server on port 3000 |
+| `npm run build`   | Build for production                  |
+| `npm run preview` | Preview production build locally      |
+| `npm run test`    | Run tests with Vitest                 |
 
 ## Project Structure
 
@@ -104,54 +104,37 @@ expense-tracker-frontend/
 
 ## Pages
 
-| Route | Page |
-|-------|------|
-| `/` | Dashboard (Home) |
-| `/login` | Login page |
-| `/signup` | Registration page |
-| `/expenses` | Expense calendar and management |
-| `/categories` | Category CRUD |
-| `/budgets` | Budget management |
-| `/profile` | User profile |
+| Route         | Page                            |
+| ------------- | ------------------------------- |
+| `/`           | Dashboard (Home)                |
+| `/login`      | Login page                      |
+| `/signup`     | Registration page               |
+| `/expenses`   | Expense calendar and management |
+| `/categories` | Category CRUD                   |
+| `/budgets`    | Budget management               |
+| `/profile`    | User profile                    |
 
 ## API Integration
 
 The frontend communicates with the backend via REST API:
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/api/auth/signup` | POST | Register new user |
-| `/api/auth/login` | POST | Login and get JWT token |
-| `/api/expenses` | GET/POST | Get/Create expenses |
-| `/api/receipts/upload` | POST | Upload and process receipt PDF |
-| `/api/categories` | GET/POST/PUT/DELETE | Category CRUD |
-| `/api/budgets` | GET/POST/PUT/DELETE | Budget CRUD |
+| Endpoint               | Method              | Description                    |
+| ---------------------- | ------------------- | ------------------------------ |
+| `/api/auth/signup`     | POST                | Register new user              |
+| `/api/auth/login`      | POST                | Login and get JWT token        |
+| `/api/expenses`        | GET/POST            | Get/Create expenses            |
+| `/api/receipts/upload` | POST                | Upload and process receipt PDF |
+| `/api/categories`      | GET/POST/PUT/DELETE | Category CRUD                  |
+| `/api/budgets`         | GET/POST/PUT/DELETE | Budget CRUD                    |
 
 All requests (except auth) include JWT token in Authorization header:
+
 ```
 Authorization: Bearer <token>
 ```
 
 ## Environment Variables
 
-| Variable | Default | Description |
-|----------|---------|-------------|
+| Variable            | Default                 | Description          |
+| ------------------- | ----------------------- | -------------------- |
 | `VITE_API_BASE_URL` | `http://localhost:8080` | Backend API base URL |
-
-## Common Issues
-
-### Backend connection refused
-- Ensure the backend is running on port 8080
-- Check `VITE_API_BASE_URL` in `.env`
-
-### JWT Token errors
-- Clear browser localStorage and login again
-- Check backend logs for token validation issues
-
-### Receipt upload failing
-- Ensure PDF file is valid and not password-protected
-- Check backend has OpenAI API configured for OCR
-
-## License
-
-MIT
