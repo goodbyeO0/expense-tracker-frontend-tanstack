@@ -308,6 +308,7 @@ function ExpensesComponent() {
         latitude: manualForm.latitude || undefined,
         longitude: manualForm.longitude || undefined,
         locationAddress: manualForm.locationAddress || undefined,
+        receiptFilePath: receiptData.filePath,
       }
 
       await expenseApi.create(data)
@@ -388,11 +389,6 @@ function ExpensesComponent() {
     const month = String(today.getMonth() + 1).padStart(2, '0')
     const day = String(today.getDate()).padStart(2, '0')
     return `${year}-${month}-${day}`
-  }
-
-  const getReceiptUrl = (filePath: string) => {
-    const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
-    return `${API_BASE_URL}/api/receipts/view?filePath=${encodeURIComponent(filePath)}`
   }
 
   const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -921,12 +917,12 @@ function ExpensesComponent() {
                             )}
                           </div>
 
-                          {expense.referenceId && (
+                          {expense.receipt?.filePath && (
                             <div className="mt-3">
                               <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={() => window.open(getReceiptUrl(expense.referenceId!), '_blank')}
+                                onClick={() => receiptApi.view(expense.receipt!.filePath)}
                                 className="gap-1"
                               >
                                 <File className="h-3 w-3" />

@@ -79,6 +79,14 @@ export interface Expense {
   locationAddress: string | null;
   createdAt: string;
   updatedAt: string;
+  receipt?: {
+    id: number;
+    filePath: string;
+    fileName: string | null;
+    fileSize: number | null;
+    createdAt: string;
+    updatedAt: string;
+  } | null;
 }
 
 export interface CreateExpenseRequest {
@@ -93,6 +101,7 @@ export interface CreateExpenseRequest {
   latitude?: string;
   longitude?: string;
   locationAddress?: string;
+  receiptFilePath?: string;
 }
 
 export interface ReceiptUploadResponse {
@@ -325,6 +334,17 @@ export const receiptApi = {
       },
     });
     return response.data;
+  },
+
+  view: async (filePath: string): Promise<void> => {
+    const response = await apiClient.get('/api/receipts/view', {
+      params: { filePath },
+      responseType: 'blob',
+    });
+
+    // Create an object URL and open in new tab
+    const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
+    window.open(url, '_blank');
   },
 };
 
