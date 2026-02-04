@@ -26,20 +26,29 @@ import {
   Loader2,
   Plus,
   DollarSign,
-  Calendar,
+  Calendar as CalendarIcon,
   Clock,
   MapPin,
   Receipt,
   Trash2,
-  FileText,
   Upload,
   MapPin as MapPinIcon,
   Check,
+  ChevronLeft,
+  ChevronRight,
+  File,
+  ExternalLink,
 } from 'lucide-react'
 
 export const Route = createFileRoute('/expenses')({
   component: ExpensesComponent,
 })
+
+interface DayExpenses {
+  date: string
+  total: number
+  expenses: Expense[]
+}
 
 function ExpensesComponent() {
   const { isAuthenticated } = useAuth()
@@ -50,6 +59,9 @@ function ExpensesComponent() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [activeTab, setActiveTab] = useState<'manual' | 'receipt'>('manual')
+  const [selectedDay, setSelectedDay] = useState<DayExpenses | null>(null)
+  const [isDayDialogOpen, setIsDayDialogOpen] = useState(false)
+  const [currentMonth, setCurrentMonth] = useState(new Date())
 
   // Manual form state
   const [manualForm, setManualForm] = useState({
@@ -98,6 +110,94 @@ function ExpensesComponent() {
       fetchCategories()
     }
   }, [isAuthenticated])
+
+  // Group expenses by date
+  const expensesByDate: Record<string, DayExpenses> = expenses.reduce((acc, expense) => {
+    const date = expense.expenseDate
+    if (!acc[date]) {
+      acc[date] = { date, total: 0, expenses: [] }
+    }
+    acc[date].total += Number(expense.amount)
+    acc[date].expenses.push(expense)
+    return acc
+  }, {} as Record<string, DayExpenses>)
+
+  // Get calendar days for current month
+  const getCalendarDays = () => {
+    const year = currentMonth.getFullYear()
+    const month = currentMonth.getMonth()
+    const firstDay = new Date(year, month, 1)
+    const lastDay = new Date(year, month + 1, 0)
+    const startDayOfWeek = firstDay.getDay()
+    const daysInMonth = lastDay.getDate()
+
+    // Helper to format date as YYYY-MM-DD in local timezone
+    const formatDateLocal = (date: Date): string => {
+      const year = date.getFullYear()
+      const month = String(date.getMonth() + 1).padStart(2, '0')
+      const day = String(date.getDate()).padStart(2, '0')
+      return `${year}-${month}-${day}`
+    }
+
+    const days: Array<{ date: string; day: number; isCurrentMonth: boolean }> = []
+
+    // Add days from previous month
+    const prevMonthLastDay = new Date(year, month, 0).getDate()
+    for (let i = startDayOfWeek - 1; i >= 0; i--) {
+      const day = prevMonthLastDay - i
+      const date = new Date(year, month - 1, day)
+      days.push({
+        date: formatDateLocal(date),
+        day,
+        isCurrentMonth: false,
+      })
+    }
+
+    // Add days from current month
+    for (let day = 1; day <= daysInMonth; day++) {
+      const date = new Date(year, month, day)
+      days.push({
+        date: formatDateLocal(date),
+        day,
+        isCurrentMonth: true,
+      })
+    }
+
+    // Add days from next month to complete the grid
+    const remainingDays = 42 - days.length
+    for (let day = 1; day <= remainingDays; day++) {
+      const date = new Date(year, month + 1, day)
+      days.push({
+        date: formatDateLocal(date),
+        day,
+        isCurrentMonth: false,
+      })
+    }
+
+    return days
+  }
+
+  const calendarDays = getCalendarDays()
+
+  const navigateMonth = (direction: 'prev' | 'next') => {
+    setCurrentMonth(prev => {
+      const newDate = new Date(prev)
+      if (direction === 'prev') {
+        newDate.setMonth(newDate.getMonth() - 1)
+      } else {
+        newDate.setMonth(newDate.getMonth() + 1)
+      }
+      return newDate
+    })
+  }
+
+  const handleDayClick = (date: string) => {
+    const dayExpenses = expensesByDate[date]
+    if (dayExpenses) {
+      setSelectedDay(dayExpenses)
+      setIsDayDialogOpen(true)
+    }
+  }
 
   const getCurrentLocation = async () => {
     setIsGettingLocation(true)
@@ -180,10 +280,9 @@ function ExpensesComponent() {
     setError('')
 
     try {
-      // Convert time from "11:53 AM" format to "11:53" format
       const convertTimeFormat = (timeStr: string): string => {
         const [time, period] = timeStr.split(' ')
-        if (!period) return timeStr // Already in correct format
+        if (!period) return timeStr
 
         const [hours, minutes] = time.split(':')
         let hour = parseInt(hours)
@@ -228,6 +327,19 @@ function ExpensesComponent() {
     try {
       await expenseApi.delete(id)
       await fetchExpenses()
+      if (selectedDay) {
+        const updatedExpenses = selectedDay.expenses.filter(e => e.id !== id)
+        if (updatedExpenses.length > 0) {
+          setSelectedDay({
+            ...selectedDay,
+            expenses: updatedExpenses,
+            total: updatedExpenses.reduce((sum, e) => sum + Number(e.amount), 0),
+          })
+        } else {
+          setIsDayDialogOpen(false)
+          setSelectedDay(null)
+        }
+      }
     } catch (err) {
       setError(getErrorMessage(err))
     }
@@ -263,6 +375,27 @@ function ExpensesComponent() {
       currency: 'MYR',
     }).format(amount)
   }
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString)
+    return date.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
+  }
+
+  // Helper to get today's date in YYYY-MM-DD format in local timezone
+  const getTodayDate = (): string => {
+    const today = new Date()
+    const year = today.getFullYear()
+    const month = String(today.getMonth() + 1).padStart(2, '0')
+    const day = String(today.getDate()).padStart(2, '0')
+    return `${year}-${month}-${day}`
+  }
+
+  const getReceiptUrl = (filePath: string) => {
+    const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+    return `${API_BASE_URL}/api/receipts/view?filePath=${encodeURIComponent(filePath)}`
+  }
+
+  const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
   if (!isAuthenticated) {
     return null
@@ -389,7 +522,7 @@ function ExpensesComponent() {
                       <div className="space-y-2">
                         <Label htmlFor="date">Date</Label>
                         <div className="relative">
-                          <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                          <CalendarIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                           <Input
                             id="date"
                             type="date"
@@ -631,87 +764,195 @@ function ExpensesComponent() {
             </Alert>
           )}
 
-          {/* Expenses List */}
+          {/* Calendar View */}
           {isLoading ? (
             <div className="flex justify-center py-12">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
             </div>
-          ) : expenses.length === 0 ? (
-            <Card className="border-dashed">
-              <CardContent className="flex flex-col items-center justify-center py-12">
-                <Receipt className="h-12 w-12 text-muted-foreground mb-4" />
-                <h3 className="text-lg font-semibold mb-2">No expenses yet</h3>
-                <p className="text-muted-foreground text-center mb-4">
-                  Start tracking your expenses by adding your first one.
-                </p>
-                <Button onClick={openDialog} className="gap-2">
-                  <Plus className="h-4 w-4" />
-                  Add Expense
-                </Button>
+          ) : (
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle>Expense Calendar</CardTitle>
+                    <CardDescription>View your expenses by day</CardDescription>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={() => navigateMonth('prev')}
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </Button>
+                    <span className="min-w-[150px] text-center font-medium">
+                      {currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={() => navigateMonth('next')}
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {/* Calendar Grid */}
+                <div className="grid grid-cols-7 gap-1">
+                  {/* Week day headers */}
+                  {weekDays.map((day) => (
+                    <div key={day} className="p-2 text-center text-sm font-medium text-muted-foreground">
+                      {day}
+                    </div>
+                  ))}
+
+                  {/* Calendar days */}
+                  {calendarDays.map(({ date, day, isCurrentMonth }) => {
+                    const dayExpenses = expensesByDate[date]
+                    const hasExpenses = dayExpenses && dayExpenses.expenses.length > 0
+                    const isToday = date === getTodayDate()
+
+                    return (
+                      <button
+                        key={date}
+                        onClick={() => hasExpenses && handleDayClick(date)}
+                        className={`
+                          min-h-[80px] p-2 rounded-lg border transition-all
+                          ${isCurrentMonth ? 'bg-background' : 'bg-muted/30'}
+                          ${hasExpenses ? 'cursor-pointer hover:bg-accent hover:shadow-md' : 'cursor-default'}
+                          ${isToday ? 'ring-2 ring-primary' : ''}
+                        `}
+                      >
+                        <div className={`text-sm font-medium ${isCurrentMonth ? 'text-foreground' : 'text-muted-foreground'}`}>
+                          {day}
+                        </div>
+                        {hasExpenses && (
+                          <div className="mt-1">
+                            <div className="text-xs font-semibold text-primary">
+                              {formatCurrency(dayExpenses.total)}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {dayExpenses.expenses.length} {dayExpenses.expenses.length === 1 ? 'item' : 'items'}
+                            </div>
+                          </div>
+                        )}
+                      </button>
+                    )
+                  })}
+                </div>
+
+                {/* Empty State */}
+                {expenses.length === 0 && (
+                  <div className="text-center py-12">
+                    <Receipt className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                    <h3 className="text-lg font-semibold mb-2">No expenses yet</h3>
+                    <p className="text-muted-foreground text-center mb-4">
+                      Start tracking your expenses by adding your first one.
+                    </p>
+                    <Button onClick={openDialog} className="gap-2">
+                      <Plus className="h-4 w-4" />
+                      Add Expense
+                    </Button>
+                  </div>
+                )}
               </CardContent>
             </Card>
-          ) : (
-            <div className="space-y-4">
-              {expenses.map((expense) => (
-                <Card key={expense.id} className="hover:shadow-md transition-shadow">
-                  <CardContent className="p-4">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
-                          <Badge variant="secondary">{expense.category.name}</Badge>
-                          {expense.paymentMethod && (
-                            <Badge variant="outline" className="text-xs">
-                              {expense.paymentMethod}
-                            </Badge>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <h3 className="text-xl font-semibold">
-                            {formatCurrency(expense.amount)}
-                          </h3>
-                          {expense.description && (
-                            <p className="text-muted-foreground">{expense.description}</p>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
-                          <div className="flex items-center gap-1">
-                            <Calendar className="h-3 w-3" />
-                            {expense.expenseDate}
-                          </div>
-                          {expense.expenseTime && (
-                            <div className="flex items-center gap-1">
-                              <Clock className="h-3 w-3" />
-                              {expense.expenseTime}
-                            </div>
-                          )}
-                          {expense.locationAddress && (
-                            <div className="flex items-center gap-1">
-                              <MapPin className="h-3 w-3" />
-                              <span className="truncate max-w-[200px]">{expense.locationAddress}</span>
-                            </div>
-                          )}
-                        </div>
-                        {expense.referenceId && (
-                          <p className="text-xs text-muted-foreground mt-1">
-                            Ref: {expense.referenceId}
-                          </p>
-                        )}
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleDelete(expense.id)}
-                        className="text-destructive hover:text-destructive"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
           )}
         </div>
+
+        {/* Day Detail Dialog */}
+        <Dialog open={isDayDialogOpen} onOpenChange={setIsDayDialogOpen}>
+          <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>{selectedDay && formatDate(selectedDay.date)}</DialogTitle>
+              <DialogDescription>
+                {selectedDay && `${selectedDay.expenses.length} expense${selectedDay.expenses.length > 1 ? 's' : ''} totaling ${formatCurrency(selectedDay.total)}`}
+              </DialogDescription>
+            </DialogHeader>
+
+            {selectedDay && (
+              <div className="space-y-3 mt-4">
+                {selectedDay.expenses.map((expense) => (
+                  <Card key={expense.id} className="overflow-hidden">
+                    <CardContent className="p-4">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-2 flex-wrap">
+                            <Badge variant="secondary">{expense.category.name}</Badge>
+                            {expense.paymentMethod && (
+                              <Badge variant="outline" className="text-xs">
+                                {expense.paymentMethod}
+                              </Badge>
+                            )}
+                            {expense.bankName && (
+                              <Badge variant="outline" className="text-xs">
+                                {expense.bankName}
+                              </Badge>
+                            )}
+                          </div>
+
+                          <div className="flex items-baseline gap-2 mb-2">
+                            <h3 className="text-xl font-bold">
+                              {formatCurrency(Number(expense.amount))}
+                            </h3>
+                          </div>
+
+                          {expense.description && (
+                            <p className="text-sm text-muted-foreground mb-2">{expense.description}</p>
+                          )}
+
+                          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                            {expense.expenseTime && (
+                              <div className="flex items-center gap-1">
+                                <Clock className="h-3 w-3" />
+                                {expense.expenseTime}
+                              </div>
+                            )}
+                            {expense.locationAddress && (
+                              <div className="flex items-center gap-1 truncate max-w-[200px]">
+                                <MapPin className="h-3 w-3" />
+                                {expense.locationAddress}
+                              </div>
+                            )}
+                            {expense.referenceId && (
+                              <div>Ref: {expense.referenceId}</div>
+                            )}
+                          </div>
+
+                          {expense.referenceId && (
+                            <div className="mt-3">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => window.open(getReceiptUrl(expense.referenceId!), '_blank')}
+                                className="gap-1"
+                              >
+                                <File className="h-3 w-3" />
+                                View Receipt
+                                <ExternalLink className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleDelete(expense.id)}
+                          className="text-destructive hover:text-destructive flex-shrink-0"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       </main>
     </ProtectedRoute>
   )
