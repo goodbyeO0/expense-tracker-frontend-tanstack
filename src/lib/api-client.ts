@@ -115,6 +115,44 @@ export interface Location {
   address?: string;
 }
 
+// Budget types
+export type BudgetPeriod = 'daily' | 'weekly' | 'monthly' | 'yearly';
+
+export interface Budget {
+  id: number;
+  userId: number;
+  category: {
+    id: number;
+    userId: number;
+    name: string;
+  };
+  amount: number;
+  period: BudgetPeriod;
+  startDate: string;
+  endDate: string;
+  alertThreshold: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateBudgetRequest {
+  categoryId: number;
+  amount: number;
+  period: BudgetPeriod;
+  startDate?: string;
+  endDate?: string;
+  alertThreshold?: number;
+}
+
+export interface UpdateBudgetRequest {
+  categoryId: number;
+  amount: number;
+  period: BudgetPeriod;
+  startDate?: string;
+  endDate?: string;
+  alertThreshold?: number;
+}
+
 // Create axios instance
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -287,6 +325,45 @@ export const receiptApi = {
       },
     });
     return response.data;
+  },
+};
+
+// Budget API functions
+export const budgetApi = {
+  getAll: async (): Promise<Budget[]> => {
+    const response = await apiClient.get<Budget[]>('/api/budgets');
+    return response.data;
+  },
+
+  getById: async (id: number): Promise<Budget> => {
+    const response = await apiClient.get<Budget>(`/api/budgets/${id}`);
+    return response.data;
+  },
+
+  getActive: async (date?: string): Promise<Budget[]> => {
+    const response = await apiClient.get<Budget[]>('/api/budgets/active', {
+      params: date ? { date } : undefined,
+    });
+    return response.data;
+  },
+
+  getByCategory: async (categoryId: number): Promise<Budget[]> => {
+    const response = await apiClient.get<Budget[]>(`/api/budgets/by-category/${categoryId}`);
+    return response.data;
+  },
+
+  create: async (data: CreateBudgetRequest): Promise<Budget> => {
+    const response = await apiClient.post<Budget>('/api/budgets', data);
+    return response.data;
+  },
+
+  update: async (id: number, data: UpdateBudgetRequest): Promise<Budget> => {
+    const response = await apiClient.put<Budget>(`/api/budgets/${id}`, data);
+    return response.data;
+  },
+
+  delete: async (id: number): Promise<void> => {
+    await apiClient.delete(`/api/budgets/${id}`);
   },
 };
 

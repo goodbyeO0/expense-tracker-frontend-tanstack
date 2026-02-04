@@ -1,6 +1,6 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import { Home, Menu, X, LogOut, LogIn, User, Wallet, Tag, Receipt } from 'lucide-react'
+import { Home, Menu, X, LogOut, LogIn, User, Wallet, Tag, Receipt, PiggyBank } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { Button } from './ui/button'
 
@@ -132,6 +132,18 @@ export default function Header() {
               >
                 <Receipt size={20} />
                 <span className="font-medium">Expenses</span>
+              </Link>
+
+              <Link
+                to="/budgets"
+                onClick={() => setIsOpen(false)}
+                className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-accent hover:text-accent-foreground transition-colors"
+                activeProps={{
+                  className: 'flex items-center gap-3 px-3 py-2 rounded-lg bg-accent text-accent-foreground transition-colors',
+                }}
+              >
+                <PiggyBank size={20} />
+                <span className="font-medium">Budgets</span>
               </Link>
 
               <Link
