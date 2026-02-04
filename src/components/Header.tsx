@@ -55,11 +55,11 @@ export default function Header() {
               <Button
                 variant="default"
                 size="sm"
-                onClick={() => navigate({ to: '/login' })}
+                onClick={() => navigate({ to: '/signup' })}
                 className="gap-2"
               >
-                <LogIn className="h-4 w-4" />
-                <span className="hidden sm:inline">Sign in</span>
+                <User className="h-4 w-4" />
+                <span className="hidden sm:inline">Sign up</span>
               </Button>
             )}
           </div>
